@@ -109,6 +109,17 @@ body {
   border-color: rgba(239, 83, 80, 0.45);
 }
 
+.mode-label--studying {
+  color: #ce93d8;
+  border-color: rgba(206, 147, 216, 0.4);
+  box-shadow: 0 0 18px rgba(186, 104, 200, 0.2);
+}
+
+.mode-label--horror {
+  color: #b0bec5;
+  border-color: rgba(144, 164, 174, 0.45);
+}
+
 .mode-detail {
   margin: 10px 0 0;
   text-align: center;

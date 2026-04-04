@@ -1,23 +1,23 @@
 /**
- * Person 5 — popup UI. Uses central uiState; mock + storage stubs until team wires real data.
+ * Person 5 — popup UI. Central uiState + team integration (MODE_UPDATE, focusMode, storage).
  */
 
 const STORAGE_KEY = "hoginators_ui_v1";
 
-/** @typedef {'idle' | 'coding' | 'reading' | 'distracted'} AppMode */
+/** @typedef {string} UiModeKey */
 
 /**
  * @type {{
  *   monitoring: boolean,
- *   mode: AppMode,
+ *   modeKey: UiModeKey,
  *   isDistracted: boolean,
- *   bannerSeverity: 'danger' | 'warn',
+ *   bannerSeverity: "danger" | "warn",
  *   bannerMessage: string,
  * }}
  */
 let uiState = {
   monitoring: false,
-  mode: "idle",
+  modeKey: "idle",
   isDistracted: false,
   bannerSeverity: "danger",
   bannerMessage: "Distraction detected (mock).",
@@ -32,51 +32,67 @@ const els = {
   warningMessage: document.getElementById("warning-message"),
 };
 
-function modeToLabel(mode) {
-  const map = {
-    idle: "Idle",
-    coding: "Coding",
-    reading: "Reading",
-    distracted: "Distracted",
-  };
-  return map[mode] ?? "Idle";
+/** Maps background `category` strings to CSS / display keys */
+const CATEGORY_LABELS = {
+  idle: "Idle",
+  unknown: "Unknown",
+  coding: "Coding",
+  reading: "Reading",
+  studying: "Studying",
+  horror: "Horror",
+  distracted: "Distracted",
+};
+
+function modeKeyToLabel(key) {
+  return CATEGORY_LABELS[key] ?? key.charAt(0).toUpperCase() + key.slice(1);
 }
 
-function applyModeClasses(mode) {
+function normalizeCategoryToModeKey(cat) {
+  if (!cat || cat === "unknown") return "idle";
+  return cat;
+}
+
+function applyModeClasses(modeKey) {
   els.modeLabel.classList.remove(
     "mode-label--idle",
     "mode-label--coding",
     "mode-label--reading",
     "mode-label--distracted",
+    "mode-label--studying",
+    "mode-label--horror",
   );
-  els.modeLabel.dataset.mode = mode;
-  const cls =
-    {
-      idle: "mode-label--idle",
-      coding: "mode-label--coding",
-      reading: "mode-label--reading",
-      distracted: "mode-label--distracted",
-    }[mode] ?? "mode-label--idle";
-  els.modeLabel.classList.add(cls);
+  els.modeLabel.dataset.mode = modeKey;
+  const map = {
+    idle: "mode-label--idle",
+    unknown: "mode-label--idle",
+    coding: "mode-label--coding",
+    reading: "mode-label--reading",
+    distracted: "mode-label--distracted",
+    studying: "mode-label--studying",
+    horror: "mode-label--horror",
+  };
+  els.modeLabel.classList.add(map[modeKey] ?? "mode-label--idle");
 }
 
 function syncMonitoringDetail() {
   if (!uiState.monitoring) {
-    els.modeDetail.textContent = "Monitoring off";
+    els.modeDetail.textContent = "Focus mode off";
     return;
   }
   els.modeDetail.textContent =
-    uiState.mode === "idle" ? "Monitoring active — waiting for page signal" : "Monitoring active";
+    uiState.modeKey === "idle"
+      ? "Focus mode on — waiting for page signal"
+      : "Focus mode on — tracking active tab";
 }
 
 function render() {
-  els.modeText.textContent = modeToLabel(uiState.mode);
-  applyModeClasses(uiState.mode);
+  els.modeText.textContent = modeKeyToLabel(uiState.modeKey);
+  applyModeClasses(uiState.modeKey);
 
   els.toggle.setAttribute("aria-checked", uiState.monitoring ? "true" : "false");
   syncMonitoringDetail();
 
-  const showBanner = uiState.isDistracted;
+  const showBanner = uiState.monitoring && uiState.isDistracted;
   els.banner.classList.toggle("warning-banner--hidden", !showBanner);
   els.banner.setAttribute("aria-hidden", showBanner ? "false" : "true");
   els.warningMessage.textContent = uiState.bannerMessage;
@@ -91,6 +107,7 @@ function setToggleMonitoring(on) {
   uiState.monitoring = on;
   render();
   void persistState();
+  void chrome.storage.local.set({ focusMode: on });
 }
 
 els.toggle.addEventListener("click", () => {
@@ -110,22 +127,22 @@ document.querySelectorAll("[data-mock]").forEach((btn) => {
 function applyMockPreset(preset) {
   switch (preset) {
     case "coding":
-      uiState.mode = "coding";
+      uiState.modeKey = "coding";
       uiState.isDistracted = false;
       break;
     case "reading":
-      uiState.mode = "reading";
+      uiState.modeKey = "reading";
       uiState.isDistracted = false;
       break;
     case "distracted":
-      uiState.mode = "distracted";
+      uiState.modeKey = "distracted";
       uiState.isDistracted = true;
       uiState.bannerSeverity = "danger";
       uiState.bannerMessage = "Back to work — mock distraction.";
       break;
     case "idle":
     default:
-      uiState.mode = "idle";
+      uiState.modeKey = "idle";
       uiState.isDistracted = false;
       break;
   }
@@ -134,13 +151,11 @@ function applyMockPreset(preset) {
 }
 
 /**
- * Console API: testUI('coding' | 'reading' | 'distracted' | 'idle')
- * Optional second arg: { severity: 'warn' | 'danger', message: string }
- * @param {AppMode | string} mode
- * @param {{ severity?: 'warn' | 'danger', message?: string }} [opts]
+ * @param {string} mode
+ * @param {{ severity?: "warn" | "danger", message?: string }} [opts]
  */
 function testUI(mode, opts) {
-  uiState.mode = /** @type {AppMode} */ (mode);
+  uiState.modeKey = normalizeCategoryToModeKey(mode);
   uiState.isDistracted = mode === "distracted";
   if (opts?.severity) uiState.bannerSeverity = opts.severity;
   if (opts?.message) uiState.bannerMessage = opts.message;
@@ -158,27 +173,42 @@ async function persistState() {
     await chrome.storage.local.set({
       [STORAGE_KEY]: {
         monitoring: uiState.monitoring,
-        mode: uiState.mode,
+        modeKey: uiState.modeKey,
         isDistracted: uiState.isDistracted,
         bannerSeverity: uiState.bannerSeverity,
         bannerMessage: uiState.bannerMessage,
       },
     });
   } catch (_) {
-    /* ignore in edge cases */
+    /* ignore */
   }
 }
 
 async function loadPersisted() {
   try {
-    const data = await chrome.storage.local.get(STORAGE_KEY);
+    const data = await chrome.storage.local.get([
+      STORAGE_KEY,
+      "currentMode",
+      "isDistraction",
+      "focusMode",
+    ]);
     const saved = data[STORAGE_KEY];
     if (saved && typeof saved === "object") {
       if (typeof saved.monitoring === "boolean") uiState.monitoring = saved.monitoring;
-      if (saved.mode) uiState.mode = saved.mode;
+      if (saved.modeKey) uiState.modeKey = saved.modeKey;
+      else if (saved.mode) uiState.modeKey = normalizeCategoryToModeKey(saved.mode);
       if (typeof saved.isDistracted === "boolean") uiState.isDistracted = saved.isDistracted;
       if (saved.bannerSeverity) uiState.bannerSeverity = saved.bannerSeverity;
       if (typeof saved.bannerMessage === "string") uiState.bannerMessage = saved.bannerMessage;
+    }
+    if (typeof data.focusMode === "boolean") {
+      uiState.monitoring = data.focusMode;
+    }
+    if (data.currentMode) {
+      uiState.modeKey = normalizeCategoryToModeKey(data.currentMode);
+    }
+    if (typeof data.isDistraction === "boolean") {
+      uiState.isDistracted = data.isDistraction;
     }
   } catch (_) {
     /* ignore */
@@ -186,12 +216,18 @@ async function loadPersisted() {
   render();
 }
 
-// Future: background pushes mode / distraction updates
 chrome.runtime.onMessage.addListener((msg) => {
+  if (msg?.type === "MODE_UPDATE") {
+    uiState.modeKey = normalizeCategoryToModeKey(msg.category);
+    uiState.isDistracted = !!msg.isDistraction;
+    render();
+    void persistState();
+    return;
+  }
   if (msg?.type === "STATE_UPDATE" && msg.payload) {
     const p = msg.payload;
     if (typeof p.monitoring === "boolean") uiState.monitoring = p.monitoring;
-    if (p.mode) uiState.mode = p.mode;
+    if (p.modeKey) uiState.modeKey = p.modeKey;
     if (typeof p.isDistracted === "boolean") uiState.isDistracted = p.isDistracted;
     if (p.bannerSeverity) uiState.bannerSeverity = p.bannerSeverity;
     if (typeof p.bannerMessage === "string") uiState.bannerMessage = p.bannerMessage;
