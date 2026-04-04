@@ -1,7 +1,7 @@
 /**
  * Offscreen document — ambient audio for Hoginators.
  * Coding / reading: real MP3 tracks under dopeguard/assets/audio/.
- * Other modes: soft Web Audio pads until more assets exist.
+ * Other modes: soft Web Audio pads until more assets exist. 
  */
 
 const LAZY_MP3 = "dopeguard/assets/audio/coding/Lazy.mp3";
