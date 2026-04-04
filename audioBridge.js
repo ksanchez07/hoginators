@@ -48,7 +48,21 @@ async function syncAudioWithMode(category, isDistraction) {
   const focusOn = focusMode === true;
   const soundOn = audioEnabled !== false;
 
-  if (!focusOn || !soundOn || isDistraction || !category || category === "unknown") {
+  if (!soundOn) {
+    await sendAudioCommand({ action: "stop" });
+    return;
+  }
+
+  if (focusOn && isDistraction) {
+    const ok = await ensureOffscreenAudio();
+    if (!ok) {
+      return;
+    }
+    await sendAudioCommand({ action: "play", category: "distraction" });
+    return;
+  }
+
+  if (!focusOn || !category || category === "unknown") {
     await sendAudioCommand({ action: "stop" });
     return;
   }

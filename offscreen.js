@@ -6,6 +6,7 @@
 
 const LAZY_MP3 = "dopeguard/assets/audio/coding/Lazy.mp3";
 const RAINREAD_MP3 = "dopeguard/assets/audio/reading/rainread.mp3";
+const LOCKIN_TWIN_MP3 = "dopeguard/assets/audio/distraction/LockinTwin.mp3";
 
 let audioCtx = null;
 let nodes = [];
@@ -78,6 +79,11 @@ function playAmbient(category) {
 
   if (category === "reading") {
     playFileTrack(RAINREAD_MP3, 0.45);
+    return;
+  }
+
+  if (category === "distraction") {
+    playFileTrack(LOCKIN_TWIN_MP3, 0.5);
     return;
   }
 

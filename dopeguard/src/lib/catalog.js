@@ -12,7 +12,7 @@ export const MODE_TO_CATEGORY = {
 export const CATEGORY_TRACKS = {
   reading: ['rainread.mp3'],
   coding: ['Lazy.mp3'],
-  distraction: ['nudge.wav', 'loop.wav'],
+  distraction: ['LockinTwin.mp3'],
 };
 
 export function categoryForContext(mode, isDistraction, focusModeEnabled) {
