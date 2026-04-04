@@ -4,6 +4,8 @@ const DOMAIN_CATEGORIES = {
   // ── Coding ──
   "leetcode.com":        "coding",
   "hackerrank.com":      "coding",
+  "chatgpt.com":         "coding",
+  "claude.ai":           "coding",
   "codewars.com":        "coding",
   "codeforces.com":      "coding",
   "codepen.io":          "coding",

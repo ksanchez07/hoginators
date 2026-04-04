@@ -75,12 +75,17 @@ function pickPlaylistForHostname(hostname, domainMap) {
 async function resolveContextUri(category, pageUrl) {
   const host = pageUrl ? hostnameFromUrl(pageUrl) : "";
 
-  // DOmain is prioritized
   if (host) {
     const domainMap = await getDomainPlaylistMap();
     const byDomain = pickPlaylistForHostname(host, domainMap);
+
     if (byDomain) {
-      return byDomain;
+      return {
+        contextUri: byDomain,
+        isOverride: true,
+        overrideHost: host,
+        category: category || "idle",
+      };
     }
   }
 
@@ -89,7 +94,17 @@ async function resolveContextUri(category, pageUrl) {
 
   const modeMap = await getModePlaylistMap();
   const uri = modeMap[normalizedCategory];
-  return typeof uri === "string" && uri.startsWith("spotify:") ? uri : null;
+
+  if (typeof uri === "string" && uri.startsWith("spotify:")) {
+    return {
+      contextUri: uri,
+      isOverride: false,
+      overrideHost: null,
+      category: normalizedCategory,
+    };
+  }
+
+  return null;
 }
 
 async function pauseSpotifyPlayback() {
@@ -188,10 +203,10 @@ async function syncAudioWithMode(category, isDistraction, pageUrl) {
   if (focusOn && isDistraction) {
     targetUri = FOCUS_DISTRACTION_PLAYLIST;
   } else {
-    targetUri = await resolveContextUri(category, pageUrl);
+    const resolved = await resolveContextUri(category, pageUrl);
+    targetUri = resolved?.contextUri || null;
   }
 
-  // For temporary unknown states, do nothing
   if (!targetUri) {
     return;
   }

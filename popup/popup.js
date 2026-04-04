@@ -352,4 +352,49 @@ function initSpotifyPanel() {
       await refreshSpotifyUi();
     })();
   });
+
+  function spotifyUrlToUri(input) {
+  input = input.trim();
+  // Already a URI
+  if (input.startsWith("spotify:")) return input;
+  
+    try {
+      const url = new URL(input);
+      const parts = url.pathname.split("/").filter(Boolean);
+      // parts = ["playlist", "6fOGYw6Im5nr8xyn4YO8Sg"]
+      if (parts.length >= 2) {
+        return `spotify:${parts[0]}:${parts[1]}`;
+      }
+    } catch (_) {}
+    
+    return null;
+  }
+
+  document.getElementById("applyPlaylistBtn")?.addEventListener("click", async () => {
+    const category = document.getElementById("categorySelect").value;
+    const rawInput = document.getElementById("playlistInput").value;
+    const status = document.getElementById("customizeStatus");
+
+    const uri = spotifyUrlToUri(rawInput);
+
+    if (!uri) {
+      status.textContent = "Invalid Spotify URL.";
+      status.style.color = "var(--color-danger)";
+      return;
+    }
+
+    // Load existing map, merge in the new entry, save
+    const data = await chrome.storage.local.get("spotifyPlaylistMap");
+    const existing = (data.spotifyPlaylistMap && typeof data.spotifyPlaylistMap === "object")
+      ? data.spotifyPlaylistMap
+      : {};
+
+    existing[category] = uri;
+    await chrome.storage.local.set({ spotifyPlaylistMap: existing });
+
+    status.textContent = `Saved!`;
+    status.style.color = "var(--color-primary)";  
+    setTimeout(() => { status.textContent = ""; }, 3000);
+    document.getElementById("playlistInput").value = "";
+  });
 }
