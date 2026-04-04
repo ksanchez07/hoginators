@@ -28,6 +28,7 @@ const els = {
   modeText: document.getElementById("mode-text"),
   modeDetail: document.getElementById("mode-detail"),
   toggle: document.getElementById("main-toggle"),
+  audioToggle: document.getElementById("audio-toggle"),
   banner: document.getElementById("warning-banner"),
   warningMessage: document.getElementById("warning-message"),
 };
@@ -114,6 +115,12 @@ els.toggle.addEventListener("click", () => {
   setToggleMonitoring(!uiState.monitoring);
 });
 
+els.audioToggle.addEventListener("click", () => {
+  const on = els.audioToggle.getAttribute("aria-checked") !== "true";
+  els.audioToggle.setAttribute("aria-checked", on ? "true" : "false");
+  void chrome.storage.local.set({ audioEnabled: on });
+});
+
 document.querySelectorAll("[data-mock]").forEach((btn) => {
   btn.addEventListener("click", () => {
     const mock = /** @type {HTMLElement} */ (btn).dataset.mock;
@@ -191,6 +198,7 @@ async function loadPersisted() {
       "currentMode",
       "isDistraction",
       "focusMode",
+      "audioEnabled",
     ]);
     const saved = data[STORAGE_KEY];
     if (saved && typeof saved === "object") {
@@ -210,6 +218,8 @@ async function loadPersisted() {
     if (typeof data.isDistraction === "boolean") {
       uiState.isDistracted = data.isDistraction;
     }
+    const soundOn = data.audioEnabled !== false;
+    els.audioToggle.setAttribute("aria-checked", soundOn ? "true" : "false");
   } catch (_) {
     /* ignore */
   }

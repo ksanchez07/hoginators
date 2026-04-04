@@ -3,7 +3,7 @@
   "name": "Hoginators",
   "version": "1.0.0",
   "description": "Auto-detects what you're working on and plays the right music to keep you in the zone.",
-  "permissions": ["tabs", "activeTab", "storage"],
+  "permissions": ["tabs", "activeTab", "storage", "offscreen"],
   "background": {
     "service_worker": "background.js"
   },

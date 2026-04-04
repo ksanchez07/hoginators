@@ -9,63 +9,84 @@
  */
 
 importScripts("siteDetection.js");
+importScripts("audioBridge.js");
 
-// Fires when the user switches to a different tab
 chrome.tabs.onActivated.addListener(async (activeInfo) => {
   try {
     const tab = await chrome.tabs.get(activeInfo.tabId);
     if (tab.url) {
-      handleTabChange(tab);
+      await handleTabChange(tab);
     }
   } catch (err) {
     console.warn("[background] could not get tab info:", err);
   }
 });
 
-// Fires when a tab finishes loading a new page
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (changeInfo.status === "complete" && tab.url) {
-    handleTabChange(tab);
+    void handleTabChange(tab);
   }
 });
 
-function handleTabChange(tab) {
+async function handleTabChange(tab) {
   const siteResult = classifySite(tab.url);
   console.log("[siteDetection]", tab.url, "→", siteResult);
 
   if (siteResult.category !== "unknown") {
-    broadcastMode(tab.id, siteResult);
+    await broadcastMode(tab.id, siteResult);
     return;
   }
 
   chrome.tabs.sendMessage(tab.id, { type: "ANALYZE_PAGE" }, (response) => {
-    if (chrome.runtime.lastError) {
-      broadcastMode(tab.id, siteResult);
-      return;
-    }
-    const textCategory = response?.category || "unknown";
-    const finalResult = {
-      category: textCategory !== "unknown" ? textCategory : siteResult.category,
-      isDistraction: siteResult.isDistraction,
-    };
-    broadcastMode(tab.id, finalResult);
+    void (async () => {
+      if (chrome.runtime.lastError) {
+        await broadcastMode(tab.id, siteResult);
+        return;
+      }
+      const textCategory = response?.category || "unknown";
+      const finalResult = {
+        category: textCategory !== "unknown" ? textCategory : siteResult.category,
+        isDistraction: siteResult.isDistraction,
+      };
+      await broadcastMode(tab.id, finalResult);
+    })();
   });
 }
 
-function broadcastMode(tabId, result) {
-  chrome.storage.local.set({
+async function broadcastMode(tabId, result) {
+  await chrome.storage.local.set({
     currentMode: result.category,
     isDistraction: result.isDistraction,
   });
 
-  chrome.runtime
-    .sendMessage({
-      type: "MODE_UPDATE",
-      category: result.category,
-      isDistraction: result.isDistraction,
-    })
-    .catch(() => {});
+  try {
+    chrome.runtime
+      .sendMessage({
+        type: "MODE_UPDATE",
+        category: result.category,
+        isDistraction: result.isDistraction,
+      })
+      .catch(() => {});
+  } catch (_) {
+    /* ignore */
+  }
+
+  await syncAudioWithMode(result.category, result.isDistraction);
 }
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") {
+    return;
+  }
+  if (!changes.focusMode && !changes.audioEnabled) {
+    return;
+  }
+  void chrome.storage.local.get(["currentMode", "isDistraction"]).then((data) => {
+    const cat = data.currentMode || "unknown";
+    const dist = !!data.isDistraction;
+    return syncAudioWithMode(cat, dist);
+  });
+});
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === "POPUP_READY") {
