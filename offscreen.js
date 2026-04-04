@@ -1,15 +1,31 @@
 /**
- * Offscreen document — ambient placeholder (not real music).
- *
- * Uses low, soft chord pads + heavy low-pass so Bluetooth (AirPods) doesn’t
- * turn steady tones into harsh “feedback” highs. Replace with real MP3/OGG
- * loops when you want proper tracks.
+ * Offscreen document — ambient audio for Hoginators.
+ * Coding mode: real track (Lazy.mp3). Other modes: soft Web Audio pads until more assets exist.
  */
+
+const LAZY_MP3 = "dopeguard/assets/audio/coding/Lazy.mp3";
 
 let audioCtx = null;
 let nodes = [];
+/** @type {HTMLAudioElement | null} */
+let codingTrack = null;
+
+function stopCodingTrack() {
+  if (!codingTrack) {
+    return;
+  }
+  try {
+    codingTrack.pause();
+    codingTrack.removeAttribute("src");
+    codingTrack.load();
+  } catch (_) {
+    /* ignore */
+  }
+  codingTrack = null;
+}
 
 function stopAll() {
+  stopCodingTrack();
   for (const n of nodes) {
     try {
       if (n.stop) {
@@ -37,12 +53,27 @@ async function resumeIfNeeded() {
   }
 }
 
+function playCodingLazy() {
+  const url = chrome.runtime.getURL(LAZY_MP3);
+  codingTrack = new Audio(url);
+  codingTrack.loop = true;
+  codingTrack.volume = 0.45;
+  void codingTrack.play().catch((e) => {
+    console.warn("[offscreen] Lazy.mp3 play:", e);
+  });
+}
+
 /**
- * Layered sines: fundamentals ~118–170 Hz (sub / low-mid only — avoids “whine”).
  * @param {string} category
  */
 function playAmbient(category) {
   stopAll();
+
+  if (category === "coding") {
+    playCodingLazy();
+    return;
+  }
+
   const c = getCtx();
 
   const master = c.createGain();
@@ -66,10 +97,6 @@ function playAmbient(category) {
 
   /** @type {{ f: number, g: number }[]} */
   const layers = {
-    coding: [
-      { f: 128, g: 0.28 },
-      { f: 161, g: 0.24 },
-    ],
     reading: [{ f: 118, g: 0.32 }],
     studying: [
       { f: 132, g: 0.24 },
