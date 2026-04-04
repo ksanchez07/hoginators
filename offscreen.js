@@ -1,31 +1,33 @@
 /**
  * Offscreen document — ambient audio for Hoginators.
- * Coding mode: real track (Lazy.mp3). Other modes: soft Web Audio pads until more assets exist.
+ * Coding / reading: real MP3 tracks under dopeguard/assets/audio/.
+ * Other modes: soft Web Audio pads until more assets exist.
  */
 
 const LAZY_MP3 = "dopeguard/assets/audio/coding/Lazy.mp3";
+const RAINREAD_MP3 = "dopeguard/assets/audio/reading/rainread.mp3";
 
 let audioCtx = null;
 let nodes = [];
 /** @type {HTMLAudioElement | null} */
-let codingTrack = null;
+let fileTrack = null;
 
-function stopCodingTrack() {
-  if (!codingTrack) {
+function stopFileTrack() {
+  if (!fileTrack) {
     return;
   }
   try {
-    codingTrack.pause();
-    codingTrack.removeAttribute("src");
-    codingTrack.load();
+    fileTrack.pause();
+    fileTrack.removeAttribute("src");
+    fileTrack.load();
   } catch (_) {
     /* ignore */
   }
-  codingTrack = null;
+  fileTrack = null;
 }
 
 function stopAll() {
-  stopCodingTrack();
+  stopFileTrack();
   for (const n of nodes) {
     try {
       if (n.stop) {
@@ -53,13 +55,13 @@ async function resumeIfNeeded() {
   }
 }
 
-function playCodingLazy() {
-  const url = chrome.runtime.getURL(LAZY_MP3);
-  codingTrack = new Audio(url);
-  codingTrack.loop = true;
-  codingTrack.volume = 0.45;
-  void codingTrack.play().catch((e) => {
-    console.warn("[offscreen] Lazy.mp3 play:", e);
+function playFileTrack(extensionRelativePath, volume = 0.45) {
+  const url = chrome.runtime.getURL(extensionRelativePath);
+  fileTrack = new Audio(url);
+  fileTrack.loop = true;
+  fileTrack.volume = volume;
+  void fileTrack.play().catch((e) => {
+    console.warn("[offscreen] track play:", extensionRelativePath, e);
   });
 }
 
@@ -70,7 +72,12 @@ function playAmbient(category) {
   stopAll();
 
   if (category === "coding") {
-    playCodingLazy();
+    playFileTrack(LAZY_MP3, 0.45);
+    return;
+  }
+
+  if (category === "reading") {
+    playFileTrack(RAINREAD_MP3, 0.45);
     return;
   }
 
@@ -97,7 +104,6 @@ function playAmbient(category) {
 
   /** @type {{ f: number, g: number }[]} */
   const layers = {
-    reading: [{ f: 118, g: 0.32 }],
     studying: [
       { f: 132, g: 0.24 },
       { f: 166, g: 0.2 },
