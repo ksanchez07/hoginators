@@ -17,7 +17,6 @@ const els = {
   spotifyConnect: document.getElementById("spotify-connect"),
   spotifyDisconnect: document.getElementById("spotify-disconnect"),
   spotifyStatus: document.getElementById("spotify-status"),
-  spotifyError: document.getElementById("spotify-error"),
 };
 
 
@@ -195,16 +194,27 @@ chrome.runtime.onMessage.addListener((msg) => {
   }
 });
 
-function setSpotifyError(msg) {
-  if (!els.spotifyError) return;
+let spotifyErrorTimer = null;
 
-  if (msg) {
-    els.spotifyError.hidden = false;
-    els.spotifyError.textContent = msg;
-  } else {
-    els.spotifyError.hidden = true;
-    els.spotifyError.textContent = "";
+function setSpotifyError(msg) {
+  if (!els.spotifyStatus) return;
+
+  if (spotifyErrorTimer) {
+    clearTimeout(spotifyErrorTimer);
+    spotifyErrorTimer = null;
   }
+
+  if (!msg) return;
+
+  els.spotifyStatus.textContent = msg;
+  els.spotifyStatus.style.color = "var(--color-danger, #e05c5c)";
+
+  // after 3 seconds restore the real status
+  spotifyErrorTimer = setTimeout(async () => {
+    spotifyErrorTimer = null;
+    els.spotifyStatus.style.color = "";
+    await refreshSpotifyUi();
+  }, 3000);
 }
 
 async function refreshSpotifyUi() {

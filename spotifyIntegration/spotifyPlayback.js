@@ -258,8 +258,6 @@ async function syncAudioWithMode(category, isDistraction, pageUrl, distractionTo
     return;
   }
 
-  // If we're hopping between distraction tabs in focus mode, just skip the track
-  // in the distraction playlist — no need to switch context.
   if (focusOn && isDistraction && distractionToDistraction) {
     console.log("[spotify] distraction->distraction in focus mode, skipping track");
     await skipToNextTrack();
