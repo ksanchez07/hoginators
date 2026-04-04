@@ -143,17 +143,24 @@ async function pickDeviceId() {
 
 async function startPlayback(contextUri) {
   const token = await getValidAccessToken();
+  console.log("[spotify] token exists:", !!token);
+
   if (!token) {
+    console.log("[spotify] no token, returning");
     return;
   }
 
   const deviceId = await pickDeviceId();
+  console.log("[spotify] picked device:", deviceId);
+  console.log("[spotify] contextUri:", contextUri);
 
   if (deviceId) {
     const transfer = await spotifyApi("/me/player", {
       method: "PUT",
       body: JSON.stringify({ device_ids: [deviceId] }),
     });
+
+    console.log("[spotify] transfer status:", transfer.status);
 
     if (!transfer.ok && transfer.status !== 404) {
       console.warn("[spotify] transfer:", transfer.status);
@@ -164,10 +171,14 @@ async function startPlayback(contextUri) {
     ? `/me/player/play?device_id=${encodeURIComponent(deviceId)}`
     : "/me/player/play";
 
+  console.log("[spotify] playPath:", playPath);
+
   const res = await spotifyApi(playPath, {
     method: "PUT",
     body: JSON.stringify({ context_uri: contextUri }),
   });
+
+  console.log("[spotify] play status:", res.status);
 
   if (res.status === 404) {
     console.warn(
@@ -192,6 +203,15 @@ async function syncAudioWithMode(category, isDistraction, pageUrl) {
   const focusOn = focusMode === true;
   const soundOn = audioEnabled !== false;
 
+  console.log("[spotify] syncAudioWithMode called with:", {
+    category,
+    isDistraction,
+    pageUrl,
+    focusOn,
+    soundOn,
+    lastStartedContextUri,
+  });
+
   if (!soundOn) {
     await pauseSpotifyPlayback();
     lastStartedContextUri = null;
@@ -204,21 +224,26 @@ async function syncAudioWithMode(category, isDistraction, pageUrl) {
     targetUri = FOCUS_DISTRACTION_PLAYLIST;
   } else {
     const resolved = await resolveContextUri(category, pageUrl);
+    console.log("[spotify] resolved:", resolved);
     targetUri = resolved?.contextUri || null;
   }
 
+  console.log("[spotify] targetUri:", targetUri);
+
   if (!targetUri) {
+    console.log("[spotify] no targetUri, returning");
     return;
   }
 
-  // Same playlist, do not restart
   if (targetUri === lastStartedContextUri) {
+    console.log("[spotify] same target as last time, skipping");
     return;
   }
 
   try {
     await startPlayback(targetUri);
     lastStartedContextUri = targetUri;
+    console.log("[spotify] updated lastStartedContextUri:", lastStartedContextUri);
   } catch (e) {
     const msg = e && e.message ? e.message : String(e);
     if (/Not connected to Spotify/i.test(msg)) {
