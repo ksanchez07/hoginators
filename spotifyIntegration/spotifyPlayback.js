@@ -1,24 +1,21 @@
-//spotify playback and track selection, contains default tracts for some or domain specific overrides
+// spotify playback and track selection, contains default tracks for some or domain specific overrides
 
-//distraction playlist 
-const FOCUS_DISTRACTION_PLAYLIST = "spotify:playlist:1sGDihJGYFLHx53I9mqXIi"; // distracrtion
+// distraction playlist
+const FOCUS_DISTRACTION_PLAYLIST = "spotify:playlist:1sGDihJGYFLHx53I9mqXIi"; // distraction
 let lastStartedContextUri = null;
 
-
 const DOMAIN_PLAYLIST_OVERRIDES = {
-  "instagram.com": "spotify:playlist:6fOGYw6Im5nr8xyn4YO8Sg", //rally house (not mine)
+  "instagram.com": "spotify:playlist:6fOGYw6Im5nr8xyn4YO8Sg", // rally house (not mine)
   "chatgpt.com": "spotify:playlist:6fOGYw6Im5nr8xyn4YO8Sg", // rally house (not mine)
 };
 
-
 const DEFAULT_MODE_PLAYLISTS = {
-  idle: "spotify:playlist:0NUtHPgeWm833NU14csQZi", //eleveator music 
-  coding: "spotify:playlist:00FS1X4mt4LbwallClpoSr", //speedrun hw
-  reading: "spotify:playlist:0vvXsWCC9xrXsKd4FyS8kM", //lofi girl
-  studying: "spotify:playlist:72RSYjj7QWsaNMvgAgYvUV", //calm house
-  horror: "spotify:playlist:1OA0au0fVXfHnD5l9ERASD", // scary horror eerire 
+  idle: "spotify:playlist:0NUtHPgeWm833NU14csQZi", // elevator music
+  coding: "spotify:playlist:00FS1X4mt4LbwallClpoSr", // speedrun hw
+  reading: "spotify:playlist:0vvXsWCC9xrXsKd4FyS8kM", // lofi girl
+  studying: "spotify:playlist:72RSYjj7QWsaNMvgAgYvUV", // calm house
+  horror: "spotify:playlist:1OA0au0fVXfHnD5l9ERASD", // scary horror eerie
 };
-
 
 async function getModePlaylistMap() {
   const data = await chrome.storage.local.get("spotifyPlaylistMap");
@@ -29,7 +26,6 @@ async function getModePlaylistMap() {
   return { ...DEFAULT_MODE_PLAYLISTS };
 }
 
-
 async function getDomainPlaylistMap() {
   const data = await chrome.storage.local.get("spotifyDomainPlaylistMap");
   const map = data.spotifyDomainPlaylistMap;
@@ -39,7 +35,6 @@ async function getDomainPlaylistMap() {
   return { ...DOMAIN_PLAYLIST_OVERRIDES };
 }
 
-
 function hostnameFromUrl(pageUrl) {
   try {
     return new URL(pageUrl).hostname.toLowerCase();
@@ -47,7 +42,6 @@ function hostnameFromUrl(pageUrl) {
     return "";
   }
 }
-
 
 function pickPlaylistForHostname(hostname, domainMap) {
   if (!hostname) {
@@ -70,7 +64,6 @@ function pickPlaylistForHostname(hostname, domainMap) {
 
   return null;
 }
-
 
 async function resolveContextUri(category, pageUrl) {
   const host = pageUrl ? hostnameFromUrl(pageUrl) : "";
@@ -121,13 +114,11 @@ async function pauseSpotifyPlayback() {
   }
 }
 
-
 async function pickDeviceId() {
   const res = await spotifyApi("/me/player/devices", { method: "GET" });
   if (!res.ok) {
     return null;
   }
-
 
   const data = await res.json().catch(() => ({}));
   const devices = data.devices || [];
@@ -139,7 +130,6 @@ async function pickDeviceId() {
 
   return devices[0]?.id || null;
 }
-
 
 async function startPlayback(contextUri) {
   const token = await getValidAccessToken();
@@ -196,7 +186,6 @@ async function startPlayback(contextUri) {
   await enableShuffle(deviceId);
 }
 
-
 async function enableShuffle(deviceId) {
   const path = deviceId
     ? `/me/player/shuffle?state=true&device_id=${encodeURIComponent(deviceId)}`
@@ -214,8 +203,37 @@ async function enableShuffle(deviceId) {
   }
 }
 
+async function skipToNextTrack() {
+  const token = await getValidAccessToken();
 
-async function syncAudioWithMode(category, isDistraction, pageUrl) {
+  if (!token) {
+    console.log("[spotify] no token for skip");
+    return;
+  }
+
+  const deviceId = await pickDeviceId();
+
+  const path = deviceId
+    ? `/me/player/next?device_id=${encodeURIComponent(deviceId)}`
+    : "/me/player/next";
+
+  try {
+    const res = await spotifyApi(path, { method: "POST" });
+
+    if (res.ok || res.status === 204) {
+      console.log("[spotify] skipped to next track");
+    } else {
+      const errText = await res.text().catch(() => "");
+      console.warn("[spotify] next failed:", res.status, errText);
+    }
+  } catch (e) {
+    console.warn("[spotify] next error:", e?.message || e);
+  }
+}
+
+// distractionToDistraction: passed in from background.js session state,
+// true when focus mode is on and we're navigating from one distraction tab to another.
+async function syncAudioWithMode(category, isDistraction, pageUrl, distractionToDistraction = false) {
   const { focusMode, audioEnabled } = await chrome.storage.local.get([
     "focusMode",
     "audioEnabled",
@@ -230,12 +248,21 @@ async function syncAudioWithMode(category, isDistraction, pageUrl) {
     pageUrl,
     focusOn,
     soundOn,
+    distractionToDistraction,
     lastStartedContextUri,
   });
 
   if (!soundOn) {
     await pauseSpotifyPlayback();
     lastStartedContextUri = null;
+    return;
+  }
+
+  // If we're hopping between distraction tabs in focus mode, just skip the track
+  // in the distraction playlist — no need to switch context.
+  if (focusOn && isDistraction && distractionToDistraction) {
+    console.log("[spotify] distraction->distraction in focus mode, skipping track");
+    await skipToNextTrack();
     return;
   }
 
@@ -257,7 +284,7 @@ async function syncAudioWithMode(category, isDistraction, pageUrl) {
   }
 
   if (targetUri === lastStartedContextUri) {
-    console.log("[spotify] same target as last time, skipping");
+    console.log("[spotify] same target as last time, returning");
     return;
   }
 
