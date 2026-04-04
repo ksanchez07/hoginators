@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DopeGuard</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="app__header">
+        <img
+          class="app__logo"
+          src="../assets/icons/Gemini_Generated_Image_wndvl8wndvl8wndv.png"
+          alt=""
+          width="40"
+          height="40"
+          decoding="async"
+        />
+        <div>
+          <h1 class="app__title">DopeGuard</h1>
+        </div>
+      </header>
+
+      <section class="status-card" aria-live="polite">
+        <div id="mode-label" class="mode-label mode-label--idle" data-mode="idle">
+          Currently: <span id="mode-text">Idle</span>
+        </div>
+        
+        <div class="toggle-row">
+          <span class="toggle-row__label" id="toggle-label">Focus mode</span>
+          <button
+            type="button"
+            id="main-toggle"
+            class="toggle"
+            role="switch"
+            aria-checked="false"
+            aria-labelledby="toggle-label"
+          >
+            <span class="toggle__thumb" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <p class="audio-hint">
+          Turn focus off/on for different music on disctraction sites
+        </p>
+
+        <div class="toggle-row toggle-row--secondary">
+          <span class="toggle-row__label" id="audio-label">Spotify playback</span>
+          <button
+            type="button"
+            id="audio-toggle"
+            class="toggle toggle--audio"
+            role="switch"
+            aria-checked="true"
+            aria-labelledby="audio-label"
+          >
+            <span class="toggle__thumb" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <p class="audio-hint">  
+          Turn Spotify music off/on
+        </p>
+      </section>
+
+      <section class="spotify-panel customize-panel" aria-label="Customize playlists">
+        <div class="customize-field">
+          <label for="categorySelect" class="customize-label">Customize Category</label>
+          <select id="categorySelect" class="customize-select">
+            <option value="reading">Reading</option>
+            <option value="studying">Studying</option>
+            <option value="coding">Coding</option>
+            <option value="idle">Idle</option>
+            <option value="horror">Horror</option>
+          </select>
+        </div>
+
+        <div class="customize-field">
+          <input
+            id="playlistInput"
+            class="customize-input"
+            type="text"
+            placeholder="Enter Spotify playlist link:"
+          />
+        </div>
+  
+        <div style="position: relative; display: flex; justify-content: center; margin-top: 2px;">
+          <button id="applyPlaylistBtn" class="btn btn--spotify">
+            Apply
+          </button>
+          <p id="customizeStatus" class="spotify-panel__status" aria-live="polite" style="margin: 0; position: absolute; right: 0; top: 50%; transform: translateY(-50%);"></p>
+        </div>
+      </section>
+
+      <section class="spotify-panel" aria-label="Spotify connection">
+        <div class="spotify-panel__actions">
+          <button type="button" id="spotify-connect" class="btn btn--spotify">
+            Connect Spotify
+          </button>
+          <button type="button" id="spotify-disconnect" class="btn btn--ghost">
+            Disconnect Spotify
+          </button>
+        </div>
+
+        <p id="spotify-status" class="spotify-panel__status" aria-live="polite">
+          Disconnected from Spotify.
+        </p>
+        <p id="spotify-error" class="spotify-panel__error" role="alert" hidden></p>
+      </section>
+    </div>
+
+    <script src="../spotifyIntegration/spotifyConfig.js"></script>
+    <script src="../spotifyIntegration/spotifyPkce.js"></script>
+    <script src="popup.js"></script>  
+  </body>
+</html>

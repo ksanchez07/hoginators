@@ -1,28 +1,11 @@
-/**
- * Site Detection Module — Person 3 (Genaro Zavala)
- *
- * Classifies websites by URL/domain into activity categories
- * and flags distracting sites for focus mode.
- *
- * Categories map to audio modes used by Person 4 (Jared):
- *   coding   → lofi
- *   reading  → classical
- *   horror   → eerie
- *   studying → study ambient
- *   unknown  → default / no change
- *
- * Distraction flag is used by Person 5 (Saul) for warning banners
- * and by Person 4 for focus-mode audio nudges.
- */
-
-// ─── Domain → Category Map ──────────────────────────────────────────
-// Each key is a domain fragment matched against the URL hostname.
-// Order doesn't matter — the first match wins during lookup.
+//common sites that are easily categorized by domain instead of by first words
 
 const DOMAIN_CATEGORIES = {
   // ── Coding ──
   "leetcode.com":        "coding",
   "hackerrank.com":      "coding",
+  "chatgpt.com":         "coding",
+  "claude.ai":           "coding",
   "codewars.com":        "coding",
   "codeforces.com":      "coding",
   "codepen.io":          "coding",

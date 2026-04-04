@@ -1,21 +1,28 @@
 {
   "manifest_version": 3,
-  "name": "Hoginators",
-  "version": "1.0.0",
-  "description": "Auto-detects what you're working on and plays the right music to keep you in the zone.",
-  "permissions": ["tabs", "activeTab", "storage", "offscreen"],
+  "name": "DopeGuard",
+  "version": "1.1.0",
+  "description": "Auto detects what you're working on and plays the right music to keep you in the zone.",
+  "permissions": ["tabs", "activeTab", "storage", "identity"],
+  "host_permissions": [
+    "https://api.spotify.com/*",
+    "https://accounts.spotify.com/*"
+  ],
   "background": {
     "service_worker": "background.js"
   },
   "content_scripts": [
     {
       "matches": ["<all_urls>"],
-      "js": ["content.js"],
+      "js": ["content/content.js"],
       "run_at": "document_idle"
     }
   ],
   "action": {
-    "default_popup": "popup.html",
-    "default_title": "Hoginators"
-  }
+    "default_popup": "popup/popup.html",
+    "default_title": "DopeGuard"
+  },
+  "icons": {
+  "128": "assets/icons/Icon.png"
+}
 }
