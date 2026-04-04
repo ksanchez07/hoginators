@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Hoginators</title>
+    <title>DopeGuard</title>
     <link rel="stylesheet" href="popup.css" />
   </head>
   <body>
@@ -11,7 +11,7 @@
       <header class="app__header">
         <span class="app__logo" aria-hidden="true">◈</span>
         <div>
-          <h1 class="app__title">Hoginators</h1>
+          <h1 class="app__title">DopeGuard</h1>
           <p class="app__subtitle">Focus monitor</p>
         </div>
       </header>
@@ -20,8 +20,7 @@
         <div id="mode-label" class="mode-label mode-label--idle" data-mode="idle">
           Currently: <span id="mode-text">Idle</span>
         </div>
-        <p id="mode-detail" class="mode-detail">Monitoring off</p>
-
+        
         <div class="toggle-row">
           <span class="toggle-row__label" id="toggle-label">Focus mode</span>
           <button
@@ -35,9 +34,12 @@
             <span class="toggle__thumb" aria-hidden="true"></span>
           </button>
         </div>
+        <p class="audio-hint">
+          Toggle focus mode to turn on/off annoying music for distracting apps
+        </p>
 
         <div class="toggle-row toggle-row--secondary">
-          <span class="toggle-row__label" id="audio-label">Ambient sound</span>
+          <span class="toggle-row__label" id="audio-label">Spotify playback</span>
           <button
             type="button"
             id="audio-toggle"
@@ -49,39 +51,35 @@
             <span class="toggle__thumb" aria-hidden="true"></span>
           </button>
         </div>
-        <p class="audio-hint">
-          Low ambient pads on supported sites. Stops on distracting sites (e.g. Instagram) — by design.
+
+        
+        <p class="audio-hint">  
+          Toggle Spotify playback to turn extension on/off 
         </p>
       </section>
 
-      <div
-        id="warning-banner"
-        class="warning-banner warning-banner--hidden"
-        role="alert"
-        aria-hidden="true"
-      >
-        <span class="warning-banner__icon" aria-hidden="true">⚠</span>
-        <div class="warning-banner__text">
-          <strong class="warning-banner__title">Stay on task</strong>
-          <span id="warning-message" class="warning-banner__msg"
-            >Distraction detected.</span
-          >
-        </div>
-      </div>
+      <section class="spotify-panel" aria-label="Spotify connection">
+        <h2 class="spotify-panel__title">Spotify</h2>
 
-      <section class="debug-panel" aria-label="Mock state controls">
-        <h2 class="debug-panel__title">Debug (mock)</h2>
-        <div class="debug-panel__buttons">
-          <button type="button" class="btn btn--ghost" data-mock="idle">Idle</button>
-          <button type="button" class="btn btn--ghost" data-mock="coding">Coding</button>
-          <button type="button" class="btn btn--ghost" data-mock="reading">Reading</button>
-          <button type="button" class="btn btn--ghost" data-mock="distracted">Distracted</button>
+        <div class="spotify-panel__actions">
+          <button type="button" id="spotify-connect" class="btn btn--spotify">
+            Connect Spotify
+          </button>
+          <button type="button" id="spotify-disconnect" class="btn btn--ghost">
+            Disconnect
+          </button>
         </div>
-        <p class="debug-panel__hint">
-          Console: <code>testUI("coding")</code> · <code>testUI("distracted")</code>
+
+        <p id="spotify-status" class="spotify-panel__status" aria-live="polite">
+          Disconnected from Spotify.
         </p>
+        <p id="spotify-error" class="spotify-panel__error" role="alert" hidden></p>
       </section>
+
     </div>
+
+    <script src="spotifyConfig.js"></script>
+    <script src="spotifyPkce.js"></script>
     <script src="popup.js"></script>
   </body>
 </html>

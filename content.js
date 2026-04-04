@@ -1,206 +1,114 @@
-/**
- * Content Script — page text classification (Person 2 MVP).
- * Returns: "coding" | "reading" | "horror" | "studying" | "unknown"
- */
+//determines what category the current page is
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message.type === "ANALYZE_PAGE") {
     try {
-      sendResponse({ category: analyzePageText() });
+      sendResponse(analyzePageText());
     } catch (e) {
       console.warn("[content] analyzePageText:", e);
-      sendResponse({ category: "unknown" });
+      sendResponse({
+        category: "unknown",
+        scores: {
+          coding: 0,
+          reading: 0,
+          studying: 0,
+          horror: 0,
+        },
+      });
     }
   }
 });
 
 const CODING_TERMS = [
-  "typescript",
-  "javascript",
-  "python",
-  "java",
-  "function",
-  "import ",
-  "export ",
-  "const ",
-  "async",
-  "await",
-  "promise",
-  "callback",
-  "repository",
-  "npm",
-  "yarn",
-  "api",
-  "endpoint",
-  "middleware",
-  "debug",
-  "compiler",
-  "leetcode",
-  "hackerrank",
-  "algorithm",
-  "stackoverflow",
-  "stack overflow",
-  "react",
-  "vue",
-  "angular",
-  "node.js",
-  "docker",
-  "kubernetes",
-  "sql",
-  "database",
-  "git",
-  "commit",
-  "pull request",
-  "refactor",
-  "unittest",
-  "syntax",
-  "variable",
-  "array",
-  "object",
-  "recursion",
-  "hashmap",
-  "binary tree",
-];
-
-const READING_TERMS = [
-  "chapter",
-  "fiction",
-  "novel",
-  "literature",
-  "essay",
-  "minutes read",
-  "read more",
-  "wikipedia",
-  "article",
-  "summary",
-  "author",
-  "published",
-  "poetry",
-  "prologue",
-  "epilogue",
-  "subscribe",
-  "bibliography",
-  "footnotes",
+  "javascript", "typescript", "python", "java", "c++", "react", "node",
+  "function", "variable", "array", "object", "class", "algorithm",
+  "leetcode", "github", "stack overflow", "api", "sql", "database",
+  "debug", "compiler", "framework", "frontend", "backend", "docker"
 ];
 
 const STUDYING_TERMS = [
-  "quiz",
-  "homework",
-  "assignment",
-  "syllabus",
-  "lecture",
-  "exam",
-  "midterm",
-  "final",
-  "coursera",
-  "course",
-  "grade",
-  "flashcard",
-  "study guide",
-  "professor",
-  "deadline",
-  "rubric",
-  "module",
-  "lms",
-  "transcript",
-  "gpa",
+  "study", "studying", "homework", "quiz", "exam", "midterm", "final",
+  "lecture", "notes", "flashcards", "assignment", "school", "course",
+  "chapter", "textbook", "practice problem", "review", "worksheet"
 ];
 
 const HORROR_TERMS = [
-  "horror",
-  "scary",
-  "creepypasta",
-  "nosleep",
-  "paranormal",
-  "ghost",
-  "haunted",
-  "thriller",
-  "nightmare",
-  "blood",
-  "monster",
-  "supernatural",
-  "terrifying",
+  "blood", "scream", "screamed", "creeping", "shadow", "darkness", "knife",
+  "monster", "ghost", "haunted", "fear", "terrified", "basement", "whisper",
+  "whispered", "stared", "watching", "dead", "corpse", "murder", "killer",
+  "eerie", "nightmare", "horror", "woods", "ritual", "demon", "possessed",
+  "footsteps", "breathing", "silent", "grinning", "crawl", "skin"
 ];
 
-/**
- * @param {string} text
- * @param {string} term
- */
-function countTerm(text, term) {
-  const t = text.toLowerCase();
-  const needle = term.toLowerCase();
-  if (needle.includes(" ")) {
-    if (!needle) return 0;
-    let c = 0;
-    let i = 0;
-    while ((i = t.indexOf(needle, i)) !== -1) {
-      c++;
-      i += needle.length;
-    }
-    return c;
-  }
-  const escaped = needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`\\b${escaped}\\b`, "gi");
-  return (t.match(re) || []).length;
-}
-
-/**
- * @param {string} text
- * @param {string[]} terms
- */
-function scoreGroup(text, terms) {
-  let s = 0;
-  for (const term of terms) {
-    s += countTerm(text, term);
-  }
-  return s;
-}
-
-function gatherPageText() {
-  const title = document.title || "";
-  const main =
-    document.querySelector("main, article, [role='main'], .content, #content") || document.body;
-  const bodyText = main && main.innerText ? main.innerText.slice(0, 25000) : "";
-  const headings = Array.from(document.querySelectorAll("h1, h2, h3"))
-    .slice(0, 8)
-    .map((el) => el.innerText)
-    .join("\n");
-  return `${title}\n${headings}\n${bodyText}`;
-}
-
-/** Minimum weighted score to prefer a category over unknown */
-const MIN_SCORE = 4;
+const READING_TERMS = [
+  "chapter", "story", "article", "read", "reading", "novel", "paragraph",
+  "author", "characters", "plot", "essay", "fiction", "nonfiction"
+];
 
 function analyzePageText() {
-  const blob = gatherPageText();
-  if (blob.trim().length < 40) {
-    return "unknown";
-  }
-
+  const url = window.location.href.toLowerCase();
   const title = (document.title || "").toLowerCase();
-  const titleBoost = 2.5;
+
+  // Pull visible body text
+  const bodyText = (document.body?.innerText || "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+
+  // First ~100 words
+  const first100Words = bodyText.split(" ").slice(0, 100).join(" ");
+
+  // Combine title + first 100 words
+  const text = `${title} ${first100Words}`;
 
   const scores = {
-    coding: scoreGroup(blob, CODING_TERMS) + scoreGroup(title, CODING_TERMS) * titleBoost,
-    reading: scoreGroup(blob, READING_TERMS) + scoreGroup(title, READING_TERMS) * titleBoost,
-    studying: scoreGroup(blob, STUDYING_TERMS) + scoreGroup(title, STUDYING_TERMS) * titleBoost,
-    horror: scoreGroup(blob, HORROR_TERMS) + scoreGroup(title, HORROR_TERMS) * titleBoost,
+    coding: scoreTerms(text, CODING_TERMS),
+    reading: scoreTerms(text, READING_TERMS),
+    studying: scoreTerms(text, STUDYING_TERMS),
+    horror: scoreTerms(text, HORROR_TERMS),
   };
 
-  const order = ["coding", "reading", "studying", "horror"];
-  let best = "unknown";
-  let bestVal = -1;
+  // Small URL boosts
+  if (url.includes("leetcode") || url.includes("github") || url.includes("stackoverflow")) {
+    scores.coding += 3;
+  }
 
-  for (const key of order) {
-    const v = scores[key];
-    if (v > bestVal) {
-      bestVal = v;
-      best = key;
+  if (url.includes("docs.google.com") || url.includes("canvas") || url.includes("blackboard")) {
+    scores.studying += 2;
+  }
+
+  if (url.includes("reddit.com/r/scarystories") || url.includes("nosleep")) {
+    scores.horror += 3;
+  }
+
+  let category = "unknown";
+  let bestScore = 0;
+
+  for (const [key, value] of Object.entries(scores)) {
+    if (value > bestScore) {
+      bestScore = value;
+      category = key;
     }
   }
 
-  if (bestVal < MIN_SCORE) {
-    return "unknown";
+  // Fallback behavior
+  if (bestScore === 0) {
+    if (url.includes("reddit.com/r/scarystories") || url.includes("nosleep")) {
+      category = "horror";
+    } else {
+      category = "idle";
+    }
   }
-  return best;
+
+  return { category, scores };
+}
+
+function scoreTerms(text, terms) {
+  let score = 0;
+  for (const term of terms) {
+    if (text.includes(term)) {
+      score++;
+    }
+  }
+  return score;
 }

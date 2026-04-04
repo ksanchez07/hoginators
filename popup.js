@@ -1,39 +1,26 @@
-/**
- * Person 5 — popup UI. Central uiState + team integration (MODE_UPDATE, focusMode, storage).
- */
+//controls what is on pop up
 
-const STORAGE_KEY = "hoginators_ui_v1";
+const STORAGE_KEY = "dopeguard_ui_v1";
 
-/** @typedef {string} UiModeKey */
 
-/**
- * @type {{
- *   monitoring: boolean,
- *   modeKey: UiModeKey,
- *   isDistracted: boolean,
- *   bannerSeverity: "danger" | "warn",
- *   bannerMessage: string,
- * }}
- */
 let uiState = {
   monitoring: false,
   modeKey: "idle",
   isDistracted: false,
-  bannerSeverity: "danger",
-  bannerMessage: "Distraction detected.",
 };
 
 const els = {
   modeLabel: document.getElementById("mode-label"),
   modeText: document.getElementById("mode-text"),
-  modeDetail: document.getElementById("mode-detail"),
   toggle: document.getElementById("main-toggle"),
   audioToggle: document.getElementById("audio-toggle"),
-  banner: document.getElementById("warning-banner"),
-  warningMessage: document.getElementById("warning-message"),
+  spotifyConnect: document.getElementById("spotify-connect"),
+  spotifyDisconnect: document.getElementById("spotify-disconnect"),
+  spotifyStatus: document.getElementById("spotify-status"),
+  spotifyError: document.getElementById("spotify-error"),
 };
 
-/** Maps background `category` strings to CSS / display keys */
+
 const CATEGORY_LABELS = {
   idle: "Idle",
   unknown: "Unknown",
@@ -53,24 +40,34 @@ function normalizeCategoryToModeKey(cat) {
   return cat;
 }
 
-/** When the URL is a distraction, show that in the label (not "Idle" + unknown category). */
 function displayModeKey() {
-  if (uiState.isDistracted) {
+  if (uiState.monitoring && uiState.isDistracted) {
     return "distracted";
   }
-  return uiState.modeKey;
+
+  if (uiState.modeKey && uiState.modeKey !== "unknown") {
+    return uiState.modeKey;
+  }
+
+
+  return "idle";
+
 }
 
 function applyModeClasses(modeKey) {
+  if (!els.modeLabel) return;
+
   els.modeLabel.classList.remove(
     "mode-label--idle",
     "mode-label--coding",
     "mode-label--reading",
     "mode-label--distracted",
     "mode-label--studying",
-    "mode-label--horror",
+    "mode-label--horror"
   );
+
   els.modeLabel.dataset.mode = modeKey;
+
   const map = {
     idle: "mode-label--idle",
     unknown: "mode-label--idle",
@@ -80,40 +77,21 @@ function applyModeClasses(modeKey) {
     studying: "mode-label--studying",
     horror: "mode-label--horror",
   };
-  els.modeLabel.classList.add(map[modeKey] ?? "mode-label--idle");
-}
 
-function syncMonitoringDetail() {
-  if (!uiState.monitoring) {
-    els.modeDetail.textContent = "Focus mode off";
-    return;
-  }
-  if (uiState.isDistracted) {
-    els.modeDetail.textContent = "Focus mode on — distracting site detected.";
-    return;
-  }
-  els.modeDetail.textContent =
-    uiState.modeKey === "idle"
-      ? "Focus mode on — waiting for page signal"
-      : "Focus mode on — tracking active tab";
+  els.modeLabel.classList.add(map[modeKey] ?? "mode-label--idle");
 }
 
 function render() {
   const shown = displayModeKey();
-  els.modeText.textContent = modeKeyToLabel(shown);
+
+  if (els.modeText) {
+    els.modeText.textContent = modeKeyToLabel(shown);
+  }
+
   applyModeClasses(shown);
 
-  els.toggle.setAttribute("aria-checked", uiState.monitoring ? "true" : "false");
-  syncMonitoringDetail();
-
-  const showBanner = uiState.monitoring && uiState.isDistracted;
-  els.banner.classList.toggle("warning-banner--hidden", !showBanner);
-  els.banner.setAttribute("aria-hidden", showBanner ? "false" : "true");
-  els.warningMessage.textContent = uiState.bannerMessage;
-
-  els.banner.classList.remove("warning-banner--severity-warn");
-  if (showBanner && uiState.bannerSeverity === "warn") {
-    els.banner.classList.add("warning-banner--severity-warn");
+  if (els.toggle) {
+    els.toggle.setAttribute("aria-checked", uiState.monitoring ? "true" : "false");
   }
 }
 
@@ -124,64 +102,21 @@ function setToggleMonitoring(on) {
   void chrome.storage.local.set({ focusMode: on });
 }
 
-els.toggle.addEventListener("click", () => {
+els.toggle?.addEventListener("click", () => {
+  els.toggle.classList.add("animate");
   setToggleMonitoring(!uiState.monitoring);
 });
 
-els.audioToggle.addEventListener("click", () => {
+els.audioToggle?.addEventListener("click", () => {
+  els.audioToggle.classList.add("animate");
   const on = els.audioToggle.getAttribute("aria-checked") !== "true";
   els.audioToggle.setAttribute("aria-checked", on ? "true" : "false");
   void chrome.storage.local.set({ audioEnabled: on });
 });
 
-document.querySelectorAll("[data-mock]").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const mock = /** @type {HTMLElement} */ (btn).dataset.mock;
-    applyMockPreset(mock);
-  });
-});
-
-/**
- * @param {string | undefined} preset
- */
-function applyMockPreset(preset) {
-  switch (preset) {
-    case "coding":
-      uiState.modeKey = "coding";
-      uiState.isDistracted = false;
-      break;
-    case "reading":
-      uiState.modeKey = "reading";
-      uiState.isDistracted = false;
-      break;
-    case "distracted":
-      uiState.modeKey = "distracted";
-      uiState.isDistracted = true;
-      uiState.bannerSeverity = "danger";
-      uiState.bannerMessage = "Back to work — mock distraction.";
-      break;
-    case "idle":
-    default:
-      uiState.modeKey = "idle";
-      uiState.isDistracted = false;
-      break;
-  }
-  render();
-  void persistState();
-}
-
-/**
- * @param {string} mode
- * @param {{ severity?: "warn" | "danger", message?: string }} [opts]
- */
-function testUI(mode, opts) {
+function testUI(mode) {
   uiState.modeKey = normalizeCategoryToModeKey(mode);
   uiState.isDistracted = mode === "distracted";
-  if (opts?.severity) uiState.bannerSeverity = opts.severity;
-  if (opts?.message) uiState.bannerMessage = opts.message;
-  if (mode === "distracted" && !opts?.message) {
-    uiState.bannerMessage = "Get back to work! (simulated)";
-  }
   render();
   void persistState();
 }
@@ -195,12 +130,9 @@ async function persistState() {
         monitoring: uiState.monitoring,
         modeKey: uiState.modeKey,
         isDistracted: uiState.isDistracted,
-        bannerSeverity: uiState.bannerSeverity,
-        bannerMessage: uiState.bannerMessage,
       },
     });
   } catch (_) {
-    /* ignore */
   }
 }
 
@@ -213,70 +145,211 @@ async function loadPersisted() {
       "focusMode",
       "audioEnabled",
     ]);
+
     const saved = data[STORAGE_KEY];
+
     if (saved && typeof saved === "object") {
       if (typeof saved.monitoring === "boolean") uiState.monitoring = saved.monitoring;
       if (saved.modeKey) uiState.modeKey = saved.modeKey;
       else if (saved.mode) uiState.modeKey = normalizeCategoryToModeKey(saved.mode);
       if (typeof saved.isDistracted === "boolean") uiState.isDistracted = saved.isDistracted;
-      if (saved.bannerSeverity) uiState.bannerSeverity = saved.bannerSeverity;
-      if (typeof saved.bannerMessage === "string") uiState.bannerMessage = saved.bannerMessage;
     }
+
     if (typeof data.focusMode === "boolean") {
       uiState.monitoring = data.focusMode;
     }
+
     if (data.currentMode) {
       uiState.modeKey = normalizeCategoryToModeKey(data.currentMode);
     }
+
     if (typeof data.isDistraction === "boolean") {
       uiState.isDistracted = data.isDistraction;
-      setBannerCopyForDistraction(uiState.isDistracted);
     }
+
     const soundOn = data.audioEnabled !== false;
-    els.audioToggle.setAttribute("aria-checked", soundOn ? "true" : "false");
+    els.audioToggle?.setAttribute("aria-checked", soundOn ? "true" : "false");
   } catch (_) {
     /* ignore */
   }
-  render();
-}
 
-function setBannerCopyForDistraction(isDistracted) {
-  if (isDistracted) {
-    uiState.bannerMessage =
-      "This site is flagged as distracting — switch back when you're ready to focus.";
-  } else {
-    uiState.bannerMessage = "Stay on task.";
-  }
+  render();
 }
 
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg?.type === "MODE_UPDATE") {
     uiState.modeKey = normalizeCategoryToModeKey(msg.category);
     uiState.isDistracted = !!msg.isDistraction;
-    setBannerCopyForDistraction(uiState.isDistracted);
     render();
     void persistState();
     return;
   }
+
   if (msg?.type === "STATE_UPDATE" && msg.payload) {
     const p = msg.payload;
     if (typeof p.monitoring === "boolean") uiState.monitoring = p.monitoring;
     if (p.modeKey) uiState.modeKey = p.modeKey;
     if (typeof p.isDistracted === "boolean") uiState.isDistracted = p.isDistracted;
-    if (p.bannerSeverity) uiState.bannerSeverity = p.bannerSeverity;
-    if (typeof p.bannerMessage === "string") uiState.bannerMessage = p.bannerMessage;
     render();
     void persistState();
   }
 });
 
+function setSpotifyError(msg) {
+  if (!els.spotifyError) return;
+
+  if (msg) {
+    els.spotifyError.hidden = false;
+    els.spotifyError.textContent = msg;
+  } else {
+    els.spotifyError.hidden = true;
+    els.spotifyError.textContent = "";
+  }
+}
+
+async function refreshSpotifyUi() {
+  if (!els.spotifyStatus) return;
+
+  try {
+    const res = await new Promise((resolve) => {
+      chrome.runtime.sendMessage({ type: "SPOTIFY_GET_STATUS" }, (response) => {
+        if (chrome.runtime.lastError) {
+          resolve(null);
+          return;
+        }
+        resolve(response);
+      });
+    });
+
+    if (!res) {
+      els.spotifyStatus.textContent = "Could not read Spotify status.";
+      return;
+    }
+
+    els.spotifyStatus.textContent = res.connected
+      ? "Connected to Spotify."
+      : "Disconnected from Spotify.";
+  } catch (_) {
+    els.spotifyStatus.textContent = "Could not read Spotify status.";
+  }
+}
+
 void loadPersisted().then(() => {
   try {
     chrome.runtime.sendMessage({ type: "POPUP_READY" }, (res) => {
       if (chrome.runtime.lastError) return;
-      if (res?.hello) console.log("[Hoginators]", res.hello);
+      if (res?.hello) console.log("[DopeGuard]", res.hello);
     });
   } catch (_) {
     /* ignore */
   }
+
+  void initSpotifyPanel();
 });
+
+function initSpotifyPanel() {
+  void refreshSpotifyUi();
+
+  els.spotifyConnect?.addEventListener("click", () => {
+    void (async () => {
+      setSpotifyError("");
+
+      const clientId = typeof SPOTIFY_CLIENT_ID === "string" ? SPOTIFY_CLIENT_ID.trim() : "";
+      if (!clientId) {
+        setSpotifyError("Missing SPOTIFY_CLIENT_ID in spotifyConfig.js.");
+        return;
+      }
+
+      const redirectUri = chrome.identity.getRedirectURL();
+      const state = generateRandomState();
+      sessionStorage.setItem("dopeguard_spotify_state", state);
+
+      try {
+        const pair = await generatePkcePair();
+        const codeVerifier = pair.codeVerifier;
+
+        const authUrl = buildSpotifyAuthorizeUrl(
+          clientId,
+          redirectUri,
+          pair.codeChallenge,
+          state
+        );
+
+        const responseUrl = await new Promise((resolve, reject) => {
+          chrome.identity.launchWebAuthFlow({ url: authUrl, interactive: true }, (u) => {
+            if (chrome.runtime.lastError) {
+              reject(new Error(chrome.runtime.lastError.message));
+              return;
+            }
+            resolve(u);
+          });
+        });
+
+        if (!responseUrl) {
+          setSpotifyError("Sign-in was cancelled.");
+          return;
+        }
+
+        const u = new URL(responseUrl);
+        const err = u.searchParams.get("error");
+        if (err) {
+          setSpotifyError(u.searchParams.get("error_description") || err);
+          return;
+        }
+
+        const code = u.searchParams.get("code");
+        const returnedState = u.searchParams.get("state");
+
+        if (!code) {
+          setSpotifyError("No authorization code returned.");
+          return;
+        }
+
+        if (returnedState !== sessionStorage.getItem("dopeguard_spotify_state")) {
+          setSpotifyError("OAuth state mismatch — try again.");
+          return;
+        }
+
+        const ex = await new Promise((resolve) => {
+          chrome.runtime.sendMessage(
+            { type: "SPOTIFY_TOKEN_EXCHANGE", code, codeVerifier, redirectUri },
+            (response) => {
+              if (chrome.runtime.lastError) {
+                resolve({ ok: false, error: chrome.runtime.lastError.message });
+                return;
+              }
+              resolve(response);
+            }
+          );
+        });
+
+        if (!ex?.ok) {
+          setSpotifyError(ex?.error || "Could not complete sign-in.");
+          return;
+        }
+
+        await refreshSpotifyUi();
+      } catch (e) {
+        const msg = e && e.message ? e.message : String(e);
+
+        if (/canceled|cancelled|aborted/i.test(msg)) {
+          setSpotifyError("");
+        } else {
+          setSpotifyError(msg);
+        }
+      }
+    })();
+  });
+
+  els.spotifyDisconnect?.addEventListener("click", () => {
+    void (async () => {
+      setSpotifyError("");
+
+      await new Promise((resolve) => {
+        chrome.runtime.sendMessage({ type: "SPOTIFY_DISCONNECT" }, () => resolve());
+      });
+
+      await refreshSpotifyUi();
+    })();
+  });
+}

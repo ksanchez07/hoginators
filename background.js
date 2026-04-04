@@ -1,12 +1,4 @@
-/**
- * Background Service Worker — Person 1 (Ronald) owns this file.
- *
- * Genaro (Person 3) added: site detection import + tab change listener
- * that classifies URLs and broadcasts the result.
- *
- * Ronald — feel free to restructure; just keep the importScripts and
- * the classifySite call so site detection stays wired in.
- */
+//backend, handles tab changes, site classification, and relays mode changes to content script and audio bridge
 
 importScripts("siteDetection.js");
 importScripts("audioBridge.js");
@@ -33,14 +25,14 @@ async function handleTabChange(tab) {
   console.log("[siteDetection]", tab.url, "→", siteResult);
 
   if (siteResult.category !== "unknown") {
-    await broadcastMode(tab.id, siteResult);
+    await broadcastMode(tab.id, siteResult, tab.url);
     return;
   }
 
   chrome.tabs.sendMessage(tab.id, { type: "ANALYZE_PAGE" }, (response) => {
     void (async () => {
       if (chrome.runtime.lastError) {
-        await broadcastMode(tab.id, siteResult);
+        await broadcastMode(tab.id, siteResult, tab.url);
         return;
       }
       const textCategory = response?.category || "unknown";
@@ -48,12 +40,12 @@ async function handleTabChange(tab) {
         category: textCategory !== "unknown" ? textCategory : siteResult.category,
         isDistraction: siteResult.isDistraction,
       };
-      await broadcastMode(tab.id, finalResult);
+      await broadcastMode(tab.id, finalResult, tab.url);
     })();
   });
 }
 
-async function broadcastMode(tabId, result) {
+async function broadcastMode(tabId, result, pageUrl) {
   await chrome.storage.local.set({
     currentMode: result.category,
     isDistraction: result.isDistraction,
@@ -68,10 +60,9 @@ async function broadcastMode(tabId, result) {
       })
       .catch(() => {});
   } catch (_) {
-    /* ignore */
   }
 
-  await syncAudioWithMode(result.category, result.isDistraction);
+  await syncAudioWithMode(result.category, result.isDistraction, pageUrl);
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {
@@ -81,16 +72,40 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (!changes.focusMode && !changes.audioEnabled) {
     return;
   }
-  void chrome.storage.local.get(["currentMode", "isDistraction"]).then((data) => {
-    const cat = data.currentMode || "unknown";
-    const dist = !!data.isDistraction;
-    return syncAudioWithMode(cat, dist);
+  void chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    const pageUrl = tabs[0]?.url || "";
+    void chrome.storage.local.get(["currentMode", "isDistraction"]).then((data) => {
+      const cat = data.currentMode || "unknown";
+      const dist = !!data.isDistraction;
+      return syncAudioWithMode(cat, dist, pageUrl);
+    });
   });
 });
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === "POPUP_READY") {
-    sendResponse({ ok: true, from: "background", hello: "Hoginators background is alive" });
+    sendResponse({ ok: true, from: "background", hello: "DopeGuard background is alive" });
+    return true;
+  }
+  if (message?.type === "SPOTIFY_TOKEN_EXCHANGE") {
+    const { code, codeVerifier, redirectUri } = message;
+    void exchangeCodeForTokens(code, codeVerifier, redirectUri)
+      .then(() => sendResponse({ ok: true }))
+      .catch((e) => sendResponse({ ok: false, error: e && e.message ? e.message : String(e) }));
+    return true;
+  }
+  if (message?.type === "SPOTIFY_DISCONNECT") {
+    void clearSpotifyTokens().then(() => sendResponse({ ok: true }));
+    return true;
+  }
+  if (message?.type === "SPOTIFY_GET_STATUS") {
+    void (async () => {
+      const data = await chrome.storage.local.get(["spotifyAccessToken", "spotifyRefreshToken"]);
+      const connected =
+        (typeof data.spotifyAccessToken === "string" && data.spotifyAccessToken) ||
+        (typeof data.spotifyRefreshToken === "string" && data.spotifyRefreshToken);
+      sendResponse({ connected: !!connected });
+    })();
     return true;
   }
 });
