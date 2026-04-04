@@ -167,7 +167,7 @@ body {
   cursor: pointer;
 }
 
-/* ENABLE animations ONLY after user interacts */
+
 .toggle.animate {
   transition: background 0.2s ease;
 }
@@ -185,7 +185,6 @@ body {
   background: #1db954;
 }
 
-/* thumb */
 .toggle__thumb {
   position: absolute;
   top: 3px;
@@ -197,7 +196,6 @@ body {
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
 }
 
-/* movement */
 .toggle[aria-checked="true"] .toggle__thumb {
   transform: translateX(22px);
 }

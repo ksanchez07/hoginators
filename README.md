@@ -1,9 +1,11 @@
-1. to demo it search up "chrome://extenstions"
+1. clone repository
 
-2. turn on developer mode
+2. to demo it search up "chrome://extenstions"
 
-3. press load unpacked and select the project folder
+3. turn on developer mode
 
-4. click on the extension to connect to spotify
+4. press "load unpacked" and select the project folder
 
-5. customize as needed and enjoy
+5. click on the extension and connect to spotify
+
+6. customize as needed and enjoy

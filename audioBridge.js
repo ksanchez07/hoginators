@@ -1,5 +1,5 @@
 //integrating spotify audio
 
-importScripts("spotifyConfig.js");
-importScripts("spotifyAuth.js");
-importScripts("spotifyPlayback.js");
+importScripts("spotifyIntegration/spotifyConfig.js");
+importScripts("spotifyIntegration/spotifyAuth.js");
+importScripts("spotifyIntegration/spotifyPlayback.js");

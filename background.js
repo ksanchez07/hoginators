@@ -1,6 +1,6 @@
 //backend, handles tab changes, site classification, and relays mode changes to content script and audio bridge
 
-importScripts("siteDetection.js");
+importScripts("content/siteDetection.js");
 importScripts("audioBridge.js");
 
 chrome.tabs.onActivated.addListener(async (activeInfo) => {
