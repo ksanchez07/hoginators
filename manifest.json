@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Hoginators — Productivity Tracker",
+  "version": "0.1.0",
+  "description": "Hogathon 2.0 — coding vs reading vs distraction; popup UI (Person 5 scaffold).",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Hoginators"
+  },
+  "permissions": ["storage"],
+  "background": {
+    "service_worker": "background.js"
+  }
+}
