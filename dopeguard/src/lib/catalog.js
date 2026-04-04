@@ -10,7 +10,7 @@ export const MODE_TO_CATEGORY = {
 
 /** Category id -> filenames under assets/audio/<category>/ */
 export const CATEGORY_TRACKS = {
-  reading: ['loop.wav'],
+  reading: ['rainread.mp3'],
   coding: ['Lazy.mp3'],
   distraction: ['nudge.wav', 'loop.wav'],
 };
