@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Hoginators",
+  "version": "1.0.0",
+  "description": "Auto-detects what you're working on and plays the right music to keep you in the zone.",
+  "permissions": ["tabs", "activeTab", "storage", "offscreen"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Hoginators"
+  }
+}

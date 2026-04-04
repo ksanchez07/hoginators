@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hoginators</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="app__header">
+        <span class="app__logo" aria-hidden="true">◈</span>
+        <div>
+          <h1 class="app__title">Hoginators</h1>
+          <p class="app__subtitle">Focus monitor</p>
+        </div>
+      </header>
+
+      <section class="status-card" aria-live="polite">
+        <div id="mode-label" class="mode-label mode-label--idle" data-mode="idle">
+          Currently: <span id="mode-text">Idle</span>
+        </div>
+        <p id="mode-detail" class="mode-detail">Monitoring off</p>
+
+        <div class="toggle-row">
+          <span class="toggle-row__label" id="toggle-label">Focus mode</span>
+          <button
+            type="button"
+            id="main-toggle"
+            class="toggle"
+            role="switch"
+            aria-checked="false"
+            aria-labelledby="toggle-label"
+          >
+            <span class="toggle__thumb" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="toggle-row toggle-row--secondary">
+          <span class="toggle-row__label" id="audio-label">Ambient sound</span>
+          <button
+            type="button"
+            id="audio-toggle"
+            class="toggle toggle--audio"
+            role="switch"
+            aria-checked="true"
+            aria-labelledby="audio-label"
+          >
+            <span class="toggle__thumb" aria-hidden="true"></span>
+          </button>
+        </div>
+        <p class="audio-hint">Soft tones per mode when focus is on (MVP).</p>
+      </section>
+
+      <div
+        id="warning-banner"
+        class="warning-banner warning-banner--hidden"
+        role="alert"
+        aria-hidden="true"
+      >
+        <span class="warning-banner__icon" aria-hidden="true">⚠</span>
+        <div class="warning-banner__text">
+          <strong class="warning-banner__title">Stay on task</strong>
+          <span id="warning-message" class="warning-banner__msg"
+            >Distraction detected (mock).</span
+          >
+        </div>
+      </div>
+
+      <section class="debug-panel" aria-label="Mock state controls">
+        <h2 class="debug-panel__title">Debug (mock)</h2>
+        <div class="debug-panel__buttons">
+          <button type="button" class="btn btn--ghost" data-mock="idle">Idle</button>
+          <button type="button" class="btn btn--ghost" data-mock="coding">Coding</button>
+          <button type="button" class="btn btn--ghost" data-mock="reading">Reading</button>
+          <button type="button" class="btn btn--ghost" data-mock="distracted">Distracted</button>
+        </div>
+        <p class="debug-panel__hint">
+          Console: <code>testUI("coding")</code> · <code>testUI("distracted")</code>
+        </p>
+      </section>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>
