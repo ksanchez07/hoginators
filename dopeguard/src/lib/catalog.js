@@ -11,8 +11,8 @@ export const MODE_TO_CATEGORY = {
 /** Category id -> filenames under assets/audio/<category>/ */
 export const CATEGORY_TRACKS = {
   reading: ['loop.wav'],
-  coding: ['loop.wav'],
-  distraction: ['nudge.wav'],
+  coding: ['Lazy.mp3'],
+  distraction: ['nudge.wav', 'loop.wav'],
 };
 
 export function categoryForContext(mode, isDistraction, focusModeEnabled) {
