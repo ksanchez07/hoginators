@@ -43,12 +43,14 @@ body {
 .app__header {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
+
+  font-size: 1.15rem;
 }
 
 .app__logo {
-  width: 48px;
-  height: 48px;
+  height: 1.8em;
+  width: auto;
   object-fit: contain;
   flex-shrink: 0;
   display: block;
@@ -56,9 +58,10 @@ body {
 
 .app__title {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: inherit;
   font-weight: 700;
   letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
 .app__subtitle {
