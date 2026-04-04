@@ -190,6 +190,27 @@ async function startPlayback(contextUri) {
   if (!res.ok && res.status !== 204) {
     const errText = await res.text().catch(() => "");
     console.warn("[spotify] play failed:", res.status, errText);
+    return;
+  }
+
+  await enableShuffle(deviceId);
+}
+
+
+async function enableShuffle(deviceId) {
+  const path = deviceId
+    ? `/me/player/shuffle?state=true&device_id=${encodeURIComponent(deviceId)}`
+    : "/me/player/shuffle?state=true";
+
+  try {
+    const res = await spotifyApi(path, { method: "PUT" });
+    if (res.ok || res.status === 204) {
+      console.log("[spotify] shuffle enabled");
+    } else {
+      console.warn("[spotify] shuffle:", res.status);
+    }
+  } catch (e) {
+    console.warn("[spotify] shuffle error:", e?.message || e);
   }
 }
 
