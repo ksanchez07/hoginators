@@ -1,16 +1,15 @@
 /**
- * Offscreen document — Web Audio MVP (no bundled MP3s; replace with real tracks later).
+ * Offscreen document — ambient placeholder (not real music).
+ *
+ * Uses low, soft chord pads + heavy low-pass so Bluetooth (AirPods) doesn’t
+ * turn steady tones into harsh “feedback” highs. Replace with real MP3/OGG
+ * loops when you want proper tracks.
  */
 
 let audioCtx = null;
 let nodes = [];
-let pulseTimer = null;
 
 function stopAll() {
-  if (pulseTimer) {
-    clearInterval(pulseTimer);
-    pulseTimer = null;
-  }
   for (const n of nodes) {
     try {
       if (n.stop) {
@@ -39,61 +38,62 @@ async function resumeIfNeeded() {
 }
 
 /**
+ * Layered sines: fundamentals ~118–170 Hz (sub / low-mid only — avoids “whine”).
  * @param {string} category
  */
 function playAmbient(category) {
   stopAll();
   const c = getCtx();
+
   const master = c.createGain();
-  master.gain.value = 0.055;
-  master.connect(c.destination);
+  const t0 = c.currentTime;
+  master.gain.setValueAtTime(0, t0);
+  master.gain.linearRampToValueAtTime(0.022, t0 + 0.55);
 
-  const freqs = {
-    coding: 261.63,
-    reading: 196.0,
-    studying: 329.63,
-    horror: 103.5,
-  };
-  const base = freqs[category] || 220;
+  const lowpass = c.createBiquadFilter();
+  lowpass.type = "lowpass";
+  lowpass.frequency.value = 280;
+  lowpass.Q.value = 0.85;
 
-  const osc = c.createOscillator();
-  osc.type = category === "horror" ? "sawtooth" : "sine";
-  osc.frequency.value = base;
-  osc.connect(master);
-  osc.start();
-  nodes.push(osc, master);
+  const shelf = c.createBiquadFilter();
+  shelf.type = "lowshelf";
+  shelf.frequency.value = 220;
+  shelf.gain.value = 2;
 
-  if (category === "horror") {
-    const osc2 = c.createOscillator();
-    osc2.type = "triangle";
-    osc2.frequency.value = 110;
-    const g2 = c.createGain();
-    g2.gain.value = 0.04;
-    osc2.connect(g2);
-    g2.connect(c.destination);
-    osc2.start();
-    nodes.push(osc2, g2);
+  master.connect(shelf);
+  shelf.connect(lowpass);
+  lowpass.connect(c.destination);
+
+  /** @type {{ f: number, g: number }[]} */
+  const layers = {
+    coding: [
+      { f: 128, g: 0.28 },
+      { f: 161, g: 0.24 },
+    ],
+    reading: [{ f: 118, g: 0.32 }],
+    studying: [
+      { f: 132, g: 0.24 },
+      { f: 166, g: 0.2 },
+    ],
+    horror: [
+      { f: 62, g: 0.3 },
+      { f: 74, g: 0.26 },
+    ],
+  }[category] || [{ f: 125, g: 0.3 }];
+
+  for (const layer of layers) {
+    const osc = c.createOscillator();
+    osc.type = "sine";
+    osc.frequency.value = layer.f;
+    const g = c.createGain();
+    g.gain.value = layer.g;
+    osc.connect(g);
+    g.connect(master);
+    osc.start();
+    nodes.push(osc, g);
   }
 
-  if (category === "studying") {
-    pulseTimer = setInterval(() => {
-      try {
-        osc.frequency.setTargetAtTime(329.63 + (Math.random() - 0.5) * 8, c.currentTime, 0.05);
-      } catch (_) {
-        /* ignore */
-      }
-    }, 350);
-  }
-
-  if (category === "coding") {
-    pulseTimer = setInterval(() => {
-      try {
-        osc.frequency.setTargetAtTime(261.63 + (Math.random() - 0.5) * 6, c.currentTime, 0.05);
-      } catch (_) {
-        /* ignore */
-      }
-    }, 500);
-  }
+  nodes.push(master, shelf, lowpass);
 }
 
 chrome.runtime.onMessage.addListener((msg) => {

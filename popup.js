@@ -20,7 +20,7 @@ let uiState = {
   modeKey: "idle",
   isDistracted: false,
   bannerSeverity: "danger",
-  bannerMessage: "Distraction detected (mock).",
+  bannerMessage: "Distraction detected.",
 };
 
 const els = {
@@ -41,7 +41,7 @@ const CATEGORY_LABELS = {
   reading: "Reading",
   studying: "Studying",
   horror: "Horror",
-  distracted: "Distracted",
+  distracted: "Distraction",
 };
 
 function modeKeyToLabel(key) {
@@ -51,6 +51,14 @@ function modeKeyToLabel(key) {
 function normalizeCategoryToModeKey(cat) {
   if (!cat || cat === "unknown") return "idle";
   return cat;
+}
+
+/** When the URL is a distraction, show that in the label (not "Idle" + unknown category). */
+function displayModeKey() {
+  if (uiState.isDistracted) {
+    return "distracted";
+  }
+  return uiState.modeKey;
 }
 
 function applyModeClasses(modeKey) {
@@ -80,6 +88,10 @@ function syncMonitoringDetail() {
     els.modeDetail.textContent = "Focus mode off";
     return;
   }
+  if (uiState.isDistracted) {
+    els.modeDetail.textContent = "Focus mode on — distracting site detected.";
+    return;
+  }
   els.modeDetail.textContent =
     uiState.modeKey === "idle"
       ? "Focus mode on — waiting for page signal"
@@ -87,8 +99,9 @@ function syncMonitoringDetail() {
 }
 
 function render() {
-  els.modeText.textContent = modeKeyToLabel(uiState.modeKey);
-  applyModeClasses(uiState.modeKey);
+  const shown = displayModeKey();
+  els.modeText.textContent = modeKeyToLabel(shown);
+  applyModeClasses(shown);
 
   els.toggle.setAttribute("aria-checked", uiState.monitoring ? "true" : "false");
   syncMonitoringDetail();
@@ -217,6 +230,7 @@ async function loadPersisted() {
     }
     if (typeof data.isDistraction === "boolean") {
       uiState.isDistracted = data.isDistraction;
+      setBannerCopyForDistraction(uiState.isDistracted);
     }
     const soundOn = data.audioEnabled !== false;
     els.audioToggle.setAttribute("aria-checked", soundOn ? "true" : "false");
@@ -226,10 +240,20 @@ async function loadPersisted() {
   render();
 }
 
+function setBannerCopyForDistraction(isDistracted) {
+  if (isDistracted) {
+    uiState.bannerMessage =
+      "This site is flagged as distracting — switch back when you're ready to focus.";
+  } else {
+    uiState.bannerMessage = "Stay on task.";
+  }
+}
+
 chrome.runtime.onMessage.addListener((msg) => {
   if (msg?.type === "MODE_UPDATE") {
     uiState.modeKey = normalizeCategoryToModeKey(msg.category);
     uiState.isDistracted = !!msg.isDistraction;
+    setBannerCopyForDistraction(uiState.isDistracted);
     render();
     void persistState();
     return;
