@@ -7,5 +7,5 @@
 4. press "load unpacked" and select the project folder
 
 5. click on the extension and connect to spotify
-
+ 
 6. customize as needed and enjoy
